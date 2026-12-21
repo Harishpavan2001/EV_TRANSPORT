@@ -1,0 +1,280 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ─── Helper Functions ──────────────────────────────────────────────
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function userDocPath() {
+      return /databases/$(database)/documents/users/$(request.auth.uid);
+    }
+
+    function hasUserProfile() {
+      return isSignedIn() && exists(userDocPath());
+    }
+
+    function getUserData() {
+      return get(userDocPath()).data;
+    }
+
+    function isCustomer() {
+      return hasUserProfile() && getUserData().role == 'customer';
+    }
+
+    function isDealer() {
+      return hasUserProfile() && getUserData().role == 'dealer';
+    }
+
+    function isCompany() {
+      return hasUserProfile() && getUserData().role == 'company';
+    }
+
+    function myDealerId() {
+      return getUserData().dealerId;
+    }
+
+    // Validates public Customer self-signup without calling get()/exists().
+    // Strictly enforces role == 'customer' and uid == request.auth.uid so
+    // public users can NEVER create Dealer or Company Admin accounts.
+    function isValidCustomerSignup(userId) {
+      return isSignedIn()
+        && request.auth.uid == userId
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.role == 'customer'
+        && request.resource.data.fullName is string
+        && request.resource.data.email is string
+        && request.resource.data.phone is string
+        && request.resource.data.customerId is string
+        && request.resource.data.keys().hasAll([
+          'uid',
+          'fullName',
+          'email',
+          'phone',
+          'role',
+          'customerId',
+          'createdAt'
+        ]);
+    }
+
+    // ─── Users Collection ──────────────────────────────────────────────
+    // Doc ID = Firebase Auth UID
+    // Self-checks are placed FIRST so signup, profile read, and profile
+    // update short-circuit cleanly without evaluating get()/exists().
+    match /users/{userId} {
+      // - Customers (and any user) can always read their own profile.
+      // - Signed-in users can read dealer profiles (needed to pick a dealer).
+      // - Dealers can read customer profiles.
+      // - Company admins can read all user profiles.
+      allow read: if isSignedIn() && (
+        request.auth.uid == userId
+        || resource.data.role == 'dealer'
+        || (isDealer() && resource.data.role == 'customer')
+        || isCompany()
+      );
+
+      // - Authenticated user can create ONLY their own 'customer' profile.
+      // - Privileged Dealer and Company Admin accounts CANNOT be created from client code;
+      //   provision them manually in Firebase Console (Spark plan) or via Firebase Admin SDK.
+      allow create: if isValidCustomerSignup(userId);
+
+      // - Users can update their own profile, but NEVER change role, uid,
+      //   customerId, dealerId, or companyId.
+      // - Company admins can update any user profile.
+      allow update: if (
+        isSignedIn()
+        && request.auth.uid == userId
+        && request.resource.data.role == resource.data.role
+        && request.resource.data.uid == resource.data.uid
+        && (
+          !('customerId' in resource.data)
+          || request.resource.data.customerId == resource.data.customerId
+        )
+        && (
+          !('dealerId' in resource.data)
+          || request.resource.data.dealerId == resource.data.dealerId
+        )
+        && (
+          !('companyId' in resource.data)
+          || request.resource.data.companyId == resource.data.companyId
+        )
+      ) || isCompany();
+
+      allow delete: if isCompany();
+    }
+
+    // ─── Vehicles Collection ───────────────────────────────────────────
+    // Doc ID = vehicleId (e.g. VEH-XXXXXXX)
+    // Customers can only read, create, and update their OWN vehicles.
+    match /vehicles/{vehicleId} {
+      allow read: if (isSignedIn() && resource.data.customerUid == request.auth.uid)
+        || (isDealer() && resource.data.dealerId != '' && resource.data.dealerId == myDealerId())
+        || isCompany();
+
+      allow create: if (
+          isCustomer()
+          && request.resource.data.customerUid == request.auth.uid
+          && request.resource.data.vehicleId == vehicleId
+          && request.resource.data.brand is string
+          && request.resource.data.model is string
+          && request.resource.data.registrationNumber is string
+          && request.resource.data.dealerName is string
+        )
+        || isCompany();
+
+      allow update: if (
+          isSignedIn()
+          && resource.data.customerUid == request.auth.uid
+          && request.resource.data.customerUid == resource.data.customerUid
+          && request.resource.data.customerId == resource.data.customerId
+          && request.resource.data.vehicleId == resource.data.vehicleId
+        )
+        || (isDealer() && resource.data.dealerId != '' && resource.data.dealerId == myDealerId())
+        || isCompany();
+
+      allow delete: if isCompany();
+    }
+
+    // ─── Customer Complaints Collection ────────────────────────────────
+    // Doc ID = complaintId (e.g. CMP-XXXXXXX)
+    // Dealer-First Escalation Workflow: CUSTOMER → DEALER → COMPANY (only if escalated)
+    // - Customers can ONLY read their own complaints.
+    // - Customers can ONLY create complaints for their OWN registered vehicles,
+    //   initial status MUST be 'New', and escalationStatus MUST be 'not_escalated'.
+    // - Customers CANNOT update or delete complaints (cannot change status or escalation).
+    // - Dealers can read/update complaints assigned to their dealership and may
+    //   escalate their own assigned complaints to Company (never revert escalation).
+    // - Company admins can read/update/delete complaints.
+    match /complaints/{complaintDocId} {
+      allow read: if (isSignedIn() && resource.data.customerUid == request.auth.uid)
+        || (isDealer() && resource.data.dealerId != '' && resource.data.dealerId == myDealerId())
+        || isCompany();
+
+      allow create: if isCustomer()
+        && request.resource.data.customerUid == request.auth.uid
+        && request.resource.data.complaintId == complaintDocId
+        && request.resource.data.status == 'New'
+        && request.resource.data.escalationStatus == 'not_escalated'
+        && request.resource.data.dealerId is string
+        && request.resource.data.dealerId.size() > 0
+        && request.resource.data.dealerName is string
+        && request.resource.data.vehicleId is string
+        && request.resource.data.category is string
+        && request.resource.data.description is string
+        && exists(/databases/$(database)/documents/vehicles/$(request.resource.data.vehicleId))
+        && get(/databases/$(database)/documents/vehicles/$(request.resource.data.vehicleId)).data.customerUid == request.auth.uid;
+
+      allow update: if (
+          isDealer()
+          && resource.data.dealerId != ''
+          && resource.data.dealerId == myDealerId()
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly([
+              'status',
+              'statusHistory',
+              'updatedAt',
+              'escalationStatus',
+              'escalationReason',
+              'escalationNotes',
+              'escalatedBy',
+              'escalatedByName',
+              'escalatedAt'
+            ])
+          && request.resource.data.status in ['New', 'In Review', 'In Progress', 'Resolved', 'Closed']
+          && (
+            request.resource.data.escalationStatus == resource.data.escalationStatus
+            || (
+              resource.data.escalationStatus != 'escalated'
+              && request.resource.data.escalationStatus == 'escalated'
+              && request.resource.data.escalatedBy == request.auth.uid
+              && request.resource.data.escalationReason is string
+              && request.resource.data.escalationReason.size() > 0
+            )
+          )
+        )
+        || isCompany();
+
+      allow delete: if isCompany();
+    }
+
+    // ─── Dealer-to-Company Complaints Collection ───────────────────────
+    // Doc ID = complaintId (e.g. DCL-XXXXXXX)
+    // Strictly isolated: Customers have NO access whatsoever.
+    match /dealerComplaints/{dealerComplaintDocId} {
+      allow read: if (isDealer() && resource.data.dealerId == myDealerId())
+        || isCompany();
+
+      allow create: if isDealer()
+        && request.resource.data.dealerUid == request.auth.uid
+        && request.resource.data.dealerId == myDealerId()
+        && request.resource.data.complaintId == dealerComplaintDocId
+        && request.resource.data.status == 'New';
+
+      allow update, delete: if isCompany();
+    }
+
+    // ─── Responses Collection ──────────────────────────────────────────
+    // Doc ID = responseId (e.g. RSP-XXXXXXX)
+    // Security invariant enforced on create:
+    // - 'dealer' complaint responses MUST have customerUid == '' so customers
+    //   can never read dealer-to-company responses via customerUid queries.
+    // - Single-field queries by customerUid (Customer) or dealerId (Dealer)
+    //   pass Firestore static rule validation without composite indexes.
+    match /responses/{responseId} {
+      allow read: if (isSignedIn() && resource.data.customerUid == request.auth.uid)
+        || (isDealer() && resource.data.dealerId != '' && resource.data.dealerId == myDealerId())
+        || isCompany();
+
+      allow create: if isSignedIn()
+        && request.resource.data.authorUid == request.auth.uid
+        && request.resource.data.senderId == request.auth.uid
+        && request.resource.data.senderRole == request.resource.data.authorRole
+        && request.resource.data.responseId == responseId
+        && request.resource.data.complaintDocId is string
+        && request.resource.data.complaintId is string
+        && request.resource.data.message is string
+        && (
+          (
+            request.resource.data.complaintType == 'dealer'
+            && request.resource.data.customerUid == ''
+          )
+          || (
+            request.resource.data.complaintType == 'customer'
+            && request.resource.data.customerUid is string
+            && request.resource.data.customerUid.size() > 0
+          )
+        )
+        && (
+          (
+            request.resource.data.complaintType == 'customer'
+            && request.resource.data.authorRole == 'dealer'
+            && request.resource.data.dealerId == myDealerId()
+            && isDealer()
+            && exists(/databases/$(database)/documents/complaints/$(request.resource.data.complaintDocId))
+            && get(/databases/$(database)/documents/complaints/$(request.resource.data.complaintDocId)).data.dealerId == myDealerId()
+          )
+          || (
+            request.resource.data.complaintType == 'dealer'
+            && request.resource.data.authorRole == 'dealer'
+            && request.resource.data.dealerId == myDealerId()
+            && isDealer()
+            && exists(/databases/$(database)/documents/dealerComplaints/$(request.resource.data.complaintDocId))
+            && get(/databases/$(database)/documents/dealerComplaints/$(request.resource.data.complaintDocId)).data.dealerId == myDealerId()
+          )
+          || (
+            request.resource.data.authorRole == 'company'
+            && isCompany()
+          )
+        );
+
+      allow update, delete: if isCompany();
+    }
+
+    // Deny everything else by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
