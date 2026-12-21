@@ -1,11 +1,18 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { Calendar, Car, ChevronRight, Store, Tag, User } from 'lucide-react-native';
+import {
+  Image,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+  type ImageSourcePropType,
+} from 'react-native';
+import { ChevronRight } from 'lucide-react-native';
 
 import { EVColors, EVRadius, EVShadow } from '@/constants/evTheme';
-import type { ComplaintPriority, ComplaintStatus } from '@/types/models';
+import type { ComplaintPriority, ComplaintStatus, EscalationStatus } from '@/types/models';
 import { formatShortDate } from '@/utils/idGenerator';
-import { PriorityBadge, StatusBadge } from './StatusBadge';
+import { EscalationBadge, PriorityBadge, StatusBadge } from './StatusBadge';
 
 interface ComplaintCardProps {
   complaintId: string;
@@ -17,6 +24,8 @@ interface ComplaintCardProps {
   vehicleModel?: string;
   dealerName?: string;
   customerName?: string;
+  escalationStatus?: EscalationStatus;
+  thumbnail?: ImageSourcePropType;
   onPress: () => void;
 }
 
@@ -30,6 +39,8 @@ export function ComplaintCard({
   vehicleModel,
   dealerName,
   customerName,
+  escalationStatus,
+  thumbnail,
   onPress,
 }: ComplaintCardProps) {
   return (
@@ -40,59 +51,39 @@ export function ComplaintCard({
         EVShadow.card,
         pressed && styles.cardPressed,
       ]}>
-      <View style={styles.topRow}>
-        <View style={styles.idRow}>
-          <Text style={styles.idText}>{complaintId}</Text>
-          {priority ? <PriorityBadge priority={priority} /> : null}
-        </View>
-        <StatusBadge status={status} />
-      </View>
+      <View style={styles.mainRow}>
+        {thumbnail ? (
+          <Image source={thumbnail} style={styles.thumb} resizeMode="cover" />
+        ) : null}
 
-      <Text style={styles.title} numberOfLines={2}>
-        {title || category}
-      </Text>
+        <View style={styles.body}>
+          <View style={styles.topRow}>
+            <Text style={styles.idText}>{complaintId}</Text>
+            <StatusBadge status={status} />
+          </View>
 
-      <View style={styles.metaRow}>
-        <View style={styles.metaChip}>
-          <Tag size={13} color={EVColors.textMuted} />
-          <Text style={styles.metaText} numberOfLines={1}>
-            {category}
+          <Text style={styles.title} numberOfLines={1}>
+            {title || category}
           </Text>
-        </View>
-        {vehicleModel ? (
-          <View style={styles.metaChip}>
-            <Car size={13} color={EVColors.textMuted} />
-            <Text style={styles.metaText} numberOfLines={1}>
-              {vehicleModel}
-            </Text>
-          </View>
-        ) : null}
-        {customerName ? (
-          <View style={styles.metaChip}>
-            <User size={13} color={EVColors.textMuted} />
-            <Text style={styles.metaText} numberOfLines={1}>
-              {customerName}
-            </Text>
-          </View>
-        ) : null}
-        {dealerName ? (
-          <View style={styles.metaChip}>
-            <Store size={13} color={EVColors.textMuted} />
-            <Text style={styles.metaText} numberOfLines={1}>
-              {dealerName}
-            </Text>
-          </View>
-        ) : null}
-      </View>
 
-      <View style={styles.footer}>
-        <View style={styles.dateRow}>
-          <Calendar size={13} color={EVColors.textMuted} />
-          <Text style={styles.dateText}>{formatShortDate(date)}</Text>
-        </View>
-        <View style={styles.viewRow}>
-          <Text style={styles.viewText}>View Details</Text>
-          <ChevronRight size={15} color={EVColors.electric} />
+          <View style={styles.metaRow}>
+            <Text style={styles.metaText} numberOfLines={1}>
+              {[category, vehicleModel, customerName, dealerName]
+                .filter(Boolean)
+                .join(' • ')}
+            </Text>
+          </View>
+
+          <View style={styles.footerRow}>
+            <View style={styles.footerLeft}>
+              <Text style={styles.dateText}>{formatShortDate(date)}</Text>
+              {priority ? <PriorityBadge priority={priority} /> : null}
+              {escalationStatus === 'escalated' ? (
+                <EscalationBadge status={escalationStatus} compact />
+              ) : null}
+            </View>
+            <ChevronRight size={17} color={EVColors.textMuted} />
+          </View>
         </View>
       </View>
     </Pressable>
@@ -105,83 +96,67 @@ const styles = StyleSheet.create({
     borderRadius: EVRadius.lg,
     borderWidth: 1,
     borderColor: EVColors.border,
-    padding: 16,
-    gap: 10,
+    padding: 12,
   },
   cardPressed: {
     borderColor: EVColors.electric,
     backgroundColor: EVColors.surfaceMuted,
+  },
+  mainRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  thumb: {
+    width: 68,
+    height: 68,
+    borderRadius: EVRadius.md,
+    backgroundColor: EVColors.navyDeep,
+  },
+  body: {
+    flex: 1,
+    gap: 4,
   },
   topRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 8,
-    flexWrap: 'wrap',
-  },
-  idRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
   },
   idText: {
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: '800',
     color: EVColors.navy,
-    letterSpacing: 0.4,
-    backgroundColor: EVColors.background,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: EVRadius.sm,
-    overflow: 'hidden',
+    letterSpacing: 0.3,
   },
   title: {
-    fontSize: 15,
+    fontSize: 14,
     fontWeight: '700',
     color: EVColors.textPrimary,
-    lineHeight: 21,
   },
   metaRow: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 12,
-  },
-  metaChip: {
-    flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
-    maxWidth: '100%',
   },
   metaText: {
     fontSize: 12,
     color: EVColors.textSecondary,
-    fontWeight: '500',
   },
-  footer: {
+  footerRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingTop: 10,
-    borderTopWidth: 1,
-    borderTopColor: EVColors.border,
+    marginTop: 2,
   },
-  dateRow: {
+  footerLeft: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
+    flexWrap: 'wrap',
+    gap: 6,
   },
   dateText: {
-    fontSize: 12,
+    fontSize: 11,
     color: EVColors.textMuted,
-  },
-  viewRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 2,
-  },
-  viewText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: EVColors.electric,
+    fontWeight: '500',
   },
 });

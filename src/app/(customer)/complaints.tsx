@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
+  Image,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -43,6 +44,7 @@ import { formatShortDate } from '@/utils/idGenerator';
 
 const FILTER_OPTIONS = ['All', ...COMPLAINT_STATUSES] as const;
 type FilterOption = (typeof FILTER_OPTIONS)[number];
+const VEHICLE_THUMB = require('@/assets/images/ev/customer-ev-hero.jpg');
 
 export default function CustomerComplaintsScreen() {
   const router = useRouter();
@@ -216,35 +218,42 @@ export default function CustomerComplaintsScreen() {
                     EVShadow.card,
                     pressed && { borderColor: EVColors.electric },
                   ]}>
-                  <View style={styles.topRow}>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                      <Text style={styles.idText}>{item.complaintId}</Text>
-                      <EscalationBadge status={item.escalationStatus} />
-                    </View>
-                    <StatusBadge status={item.status} />
-                  </View>
-
-                  <View style={styles.metaRow}>
-                    <View style={styles.metaChip}>
-                      <Car size={13} color={EVColors.textMuted} />
-                      <Text style={styles.metaText}>
-                        {item.vehicleBrand ? `${item.vehicleBrand} ` : ''}
-                        {item.vehicleModel}
+                  <View style={styles.cardHeaderRow}>
+                    <Image source={VEHICLE_THUMB} style={styles.cardThumb} resizeMode="cover" />
+                    <View style={{ flex: 1, gap: 6 }}>
+                      <View style={styles.topRow}>
+                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                          <Text style={styles.idText}>{item.complaintId}</Text>
+                          <EscalationBadge status={item.escalationStatus} compact />
+                        </View>
+                        <StatusBadge status={item.status} />
+                      </View>
+                      <Text style={styles.cardHeadline} numberOfLines={1}>
+                        {item.title || item.category}
                       </Text>
-                    </View>
-                    <View style={styles.metaChip}>
-                      <Store size={13} color="#0284C7" />
-                      <Text style={styles.metaText}>
-                        {item.dealerName || item.dealerId}
-                      </Text>
-                    </View>
-                    <View style={styles.metaChip}>
-                      <Tag size={13} color={EVColors.textMuted} />
-                      <Text style={styles.metaText}>{item.category}</Text>
-                    </View>
-                    <View style={styles.metaChip}>
-                      <Calendar size={13} color={EVColors.textMuted} />
-                      <Text style={styles.metaText}>{formatShortDate(item.createdAt)}</Text>
+                      <View style={styles.metaRow}>
+                        <View style={styles.metaChip}>
+                          <Car size={12} color={EVColors.textMuted} />
+                          <Text style={styles.metaText}>
+                            {item.vehicleBrand ? `${item.vehicleBrand} ` : ''}
+                            {item.vehicleModel}
+                          </Text>
+                        </View>
+                        <View style={styles.metaChip}>
+                          <Store size={12} color={EVColors.electric} />
+                          <Text style={styles.metaText}>
+                            {item.dealerName || item.dealerId}
+                          </Text>
+                        </View>
+                        <View style={styles.metaChip}>
+                          <Tag size={12} color={EVColors.textMuted} />
+                          <Text style={styles.metaText}>{item.category}</Text>
+                        </View>
+                        <View style={styles.metaChip}>
+                          <Calendar size={12} color={EVColors.textMuted} />
+                          <Text style={styles.metaText}>{formatShortDate(item.createdAt)}</Text>
+                        </View>
+                      </View>
                     </View>
                   </View>
 
@@ -365,6 +374,22 @@ const styles = StyleSheet.create({
     borderColor: EVColors.border,
     padding: 16,
     gap: 10,
+  },
+  cardHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  cardThumb: {
+    width: 68,
+    height: 68,
+    borderRadius: EVRadius.md,
+    backgroundColor: EVColors.navyDeep,
+  },
+  cardHeadline: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: EVColors.navy,
   },
   topRow: {
     flexDirection: 'row',

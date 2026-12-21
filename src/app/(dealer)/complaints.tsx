@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
+  Image,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -36,6 +37,7 @@ import { formatShortDate } from '@/utils/idGenerator';
 
 const FILTER_OPTIONS = ['All', ...COMPLAINT_STATUSES] as const;
 type FilterOption = (typeof FILTER_OPTIONS)[number];
+const VEHICLE_THUMB = require('@/assets/images/ev/customer-ev-hero.jpg');
 
 export default function DealerComplaintsScreen() {
   const { profile } = useAuth();
@@ -192,12 +194,20 @@ export default function DealerComplaintsScreen() {
                   EVShadow.card,
                   pressed && { borderColor: EVColors.electric },
                 ]}>
-                <View style={styles.topRow}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                    <Text style={styles.idText}>{item.complaintId}</Text>
-                    <EscalationBadge status={item.escalationStatus} compact />
+                <View style={styles.thumbRow}>
+                  <Image source={VEHICLE_THUMB} style={styles.thumbImg} resizeMode="cover" />
+                  <View style={{ flex: 1, gap: 6 }}>
+                    <View style={styles.topRow}>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                        <Text style={styles.idText}>{item.complaintId}</Text>
+                        <EscalationBadge status={item.escalationStatus} compact />
+                      </View>
+                      <StatusBadge status={item.status} />
+                    </View>
+                    <Text style={styles.cardTitle} numberOfLines={1}>
+                      {item.title || item.category}
+                    </Text>
                   </View>
-                  <StatusBadge status={item.status} />
                 </View>
 
                 <View style={styles.infoGrid}>
@@ -326,6 +336,22 @@ const styles = StyleSheet.create({
     borderColor: EVColors.border,
     padding: 16,
     gap: 10,
+  },
+  thumbRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  thumbImg: {
+    width: 60,
+    height: 60,
+    borderRadius: EVRadius.md,
+    backgroundColor: EVColors.navyDeep,
+  },
+  cardTitle: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: EVColors.navy,
   },
   topRow: {
     flexDirection: 'row',

@@ -7,10 +7,12 @@ import {
   StyleSheet,
   Text,
   View,
+  useWindowDimensions,
 } from 'react-native';
 import { useRouter, type Href } from 'expo-router';
 import {
   AlertCircle,
+  AlertTriangle,
   Archive,
   Building2,
   CheckCircle2,
@@ -24,10 +26,11 @@ import {
 
 import { ComplaintCard } from '@/components/ev/ComplaintCard';
 import { ComplaintDetailModal } from '@/components/ev/ComplaintDetailModal';
-import { DashboardHeader } from '@/components/ev/DashboardHeader';
 import { EmptyState } from '@/components/ev/EmptyState';
+import { HeroBanner } from '@/components/ev/HeroBanner';
 import { StatCard } from '@/components/ev/StatCard';
-import { EVColors, EVRadius } from '@/constants/evTheme';
+import { StatusBadge } from '@/components/ev/StatusBadge';
+import { DESKTOP_BREAKPOINT, EVColors, EVRadius, EVShadow } from '@/constants/evTheme';
 import { useAuth } from '@/context/AuthContext';
 import {
   fetchAllDealerComplaints,
@@ -42,15 +45,21 @@ import type {
   DealerComplaint,
   UserProfile,
 } from '@/types/models';
-import { confirmAction } from '@/utils/confirmAction';
+import { formatShortDate } from '@/utils/idGenerator';
+
+const COMPANY_HERO = require('@/assets/images/ev/company-hq-hero.jpg');
+const VEHICLE_THUMB = require('@/assets/images/ev/customer-ev-hero.jpg');
+const DEALER_THUMB = require('@/assets/images/ev/dealer-building-hero.jpg');
 
 type SelectedUnion =
   | { type: 'customer'; data: CustomerComplaint }
   | { type: 'dealer'; data: DealerComplaint };
 
 export default function CompanyDashboardScreen() {
+  const { width } = useWindowDimensions();
+  const isDesktop = width >= DESKTOP_BREAKPOINT;
   const router = useRouter();
-  const { profile, logout } = useAuth();
+  const { profile } = useAuth();
 
   const [users, setUsers] = useState<UserProfile[]>([]);
   const [customerComplaints, setCustomerComplaints] = useState<CustomerComplaint[]>([]);
@@ -129,14 +138,9 @@ export default function CompanyDashboardScreen() {
     };
   }, []);
 
-  const dealers = useMemo(
-    () => users.filter((u) => u.role === 'dealer'),
-    [users]
-  );
-
   const stats = useMemo(() => {
     const totalCustomers = users.filter((u) => u.role === 'customer').length;
-    const totalDealers = dealers.length;
+    const totalDealers = users.filter((u) => u.role === 'dealer').length;
     const totalCustomerComplaints = customerComplaints.length;
     const totalDealerComplaints = dealerComplaints.length;
 
@@ -156,14 +160,7 @@ export default function CompanyDashboardScreen() {
       resolved: allStatuses.filter((s) => s === 'Resolved').length,
       closed: allStatuses.filter((s) => s === 'Closed').length,
     };
-  }, [users, dealers.length, customerComplaints, dealerComplaints]);
-
-  const handleLogout = async () => {
-    const ok = await confirmAction('Logout', 'Are you sure you want to log out?', 'Logout');
-    if (!ok) return;
-    await logout();
-    router.replace('/(auth)/login' as Href);
-  };
+  }, [users, customerComplaints, dealerComplaints]);
 
   if (!profile) return null;
 
@@ -178,14 +175,13 @@ export default function CompanyDashboardScreen() {
             tintColor={EVColors.electric}
           />
         }>
-        <DashboardHeader
-          title="Company Admin Overview"
+        {/* Futuristic Automotive HQ Hero Banner matching Reference */}
+        <HeroBanner
+          title="Welcome, Admin!"
+          subtitle="Manage escalated complaints and oversee the EV-CARE network."
           badgeText={profile.companyId || 'COMPANY ADMIN'}
-          subtitle={`Signed in as ${profile.fullName}`}
-          onRefreshPress={() => loadData(true)}
-          refreshing={refreshing}
-          onProfilePress={() => router.push('/(company)/profile' as Href)}
-          onLogoutPress={handleLogout}
+          image={COMPANY_HERO}
+          height={isDesktop ? 196 : 164}
         />
 
         {errorMsg ? (
@@ -195,77 +191,75 @@ export default function CompanyDashboardScreen() {
           </View>
         ) : null}
 
-        {/* Network Totals */}
-        <Text style={styles.groupLabel}>Network Summary</Text>
+        {/* Network Totals matching Reference Admin Screen */}
         <View style={styles.statsRow}>
           <StatCard
-            label="Total Customers"
-            value={stats.totalCustomers}
-            icon={<Users size={20} color={EVColors.electric} />}
-            iconBg={EVColors.electricSoft}
-            accentColor={EVColors.electric}
-          />
-          <StatCard
-            label="Total Dealers"
-            value={stats.totalDealers}
-            icon={<Store size={20} color="#0284C7" />}
-            iconBg="#E0F2FE"
-            accentColor="#0284C7"
-          />
-          <StatCard
-            label="Escalated Cases"
+            label="Escalated"
             value={stats.totalCustomerComplaints}
-            icon={<ClipboardList size={20} color="#B91C1C" />}
-            iconBg="#FEF2F2"
-            accentColor="#DC2626"
-            subtitle="Escalated by dealers"
+            icon={<AlertTriangle size={20} color="#C25900" />}
+            iconBg="#FFF4E5"
+            accentColor="#F97316"
           />
           <StatCard
-            label="Dealer Complaints"
+            label="Dealer Tickets"
             value={stats.totalDealerComplaints}
-            icon={<Building2 size={20} color={EVColors.navyLight} />}
-            iconBg="#E2E8F0"
-            accentColor={EVColors.navyLight}
+            icon={<Building2 size={20} color={EVColors.info} />}
+            iconBg={EVColors.infoSoft}
+            accentColor={EVColors.info}
+          />
+          <StatCard
+            label="Customers"
+            value={stats.totalCustomers}
+            icon={<Users size={20} color={EVColors.success} />}
+            iconBg={EVColors.successSoft}
+            accentColor={EVColors.success}
+          />
+          <StatCard
+            label="Dealers"
+            value={stats.totalDealers}
+            icon={<Store size={20} color={EVColors.purple} />}
+            iconBg={EVColors.purpleSoft}
+            accentColor={EVColors.purple}
           />
         </View>
 
-        {/* Status Breakdown across escalated + dealer complaints */}
+        {/* Complaint Status Analytics */}
         <Text style={styles.groupLabel}>
-          Status Breakdown (Escalated Customer + Dealer Complaints)
+          Status Analytics (Escalated + Dealer Complaints)
         </Text>
         <View style={styles.statsRow}>
           <StatCard
             label="New"
             value={stats.newCount}
-            icon={<Sparkles size={19} color="#1D4ED8" />}
-            iconBg="#EFF6FF"
-            accentColor="#2563EB"
+            icon={<Sparkles size={18} color="#C25900" />}
+            iconBg="#FFF4E5"
+            accentColor="#F97316"
           />
           <StatCard
             label="In Review"
             value={stats.inReview}
-            icon={<Eye size={19} color={EVColors.warning} />}
+            icon={<Eye size={18} color={EVColors.warning} />}
             iconBg={EVColors.warningSoft}
             accentColor={EVColors.warning}
           />
           <StatCard
             label="In Progress"
             value={stats.inProgress}
-            icon={<Clock size={19} color="#0284C7" />}
-            iconBg="#ECFEFF"
-            accentColor="#0284C7"
+            icon={<Clock size={18} color={EVColors.info} />}
+            iconBg={EVColors.infoSoft}
+            accentColor={EVColors.info}
           />
           <StatCard
             label="Resolved"
             value={stats.resolved}
-            icon={<CheckCircle2 size={19} color={EVColors.success} />}
+            icon={<CheckCircle2 size={18} color={EVColors.success} />}
             iconBg={EVColors.successSoft}
             accentColor={EVColors.success}
           />
           <StatCard
             label="Closed"
             value={stats.closed}
-            icon={<Archive size={19} color="#475569" />}
+            icon={<Archive size={18} color="#475569" />}
             iconBg="#F1F5F9"
             accentColor="#64748B"
           />
@@ -281,13 +275,13 @@ export default function CompanyDashboardScreen() {
                 <View style={styles.sectionTitleRow}>
                   <ClipboardList size={19} color="#B91C1C" />
                   <Text style={styles.sectionTitle}>
-                    Escalated Customer Complaints ({customerComplaints.length})
+                    Escalated Complaints ({customerComplaints.length})
                   </Text>
                 </View>
                 <Pressable
                   onPress={() => router.push('/(company)/customer-complaints' as Href)}
                   hitSlop={8}>
-                  <Text style={styles.viewAll}>Manage All →</Text>
+                  <Text style={styles.viewAll}>View All →</Text>
                 </Pressable>
               </View>
 
@@ -295,8 +289,46 @@ export default function CompanyDashboardScreen() {
                 <EmptyState
                   icon={<ClipboardList size={26} color={EVColors.electric} />}
                   title="No escalated customer complaints"
-                  description="Complaints are handled directly by dealers first. Only tickets forwarded by dealers appear in this queue."
+                  description="Complaints are handled directly by dealers first. Only tickets forwarded by dealers appear here."
                 />
+              ) : isDesktop ? (
+                <View style={[styles.tableCard, EVShadow.card]}>
+                  <View style={styles.tableHeader}>
+                    <Text style={[styles.th, { flex: 1.1 }]}>Complaint ID</Text>
+                    <Text style={[styles.th, { flex: 1.3 }]}>Customer</Text>
+                    <Text style={[styles.th, { flex: 1.3 }]}>Dealer</Text>
+                    <Text style={[styles.th, { flex: 1.6 }]}>Escalation Reason</Text>
+                    <Text style={[styles.th, { flex: 0.9 }]}>Date</Text>
+                    <Text style={[styles.th, { flex: 1.0 }]}>Status</Text>
+                  </View>
+                  {customerComplaints.slice(0, 6).map((item, idx) => (
+                    <Pressable
+                      key={item.id}
+                      onPress={() => setSelected({ type: 'customer', data: item })}
+                      style={({ pressed }) => [
+                        styles.tableRow,
+                        idx % 2 === 1 && styles.tableRowAlt,
+                        pressed && { backgroundColor: EVColors.electricSoft },
+                      ]}>
+                      <Text style={[styles.tdBold, { flex: 1.1 }]}>{item.complaintId}</Text>
+                      <Text style={[styles.td, { flex: 1.3 }]} numberOfLines={1}>
+                        {item.customerName}
+                      </Text>
+                      <Text style={[styles.td, { flex: 1.3 }]} numberOfLines={1}>
+                        {item.dealerName || item.dealerId}
+                      </Text>
+                      <Text style={[styles.td, { flex: 1.6 }]} numberOfLines={1}>
+                        {item.escalationReason || '—'}
+                      </Text>
+                      <Text style={[styles.tdMuted, { flex: 0.9 }]}>
+                        {formatShortDate(item.createdAt)}
+                      </Text>
+                      <View style={{ flex: 1.0 }}>
+                        <StatusBadge status={item.status} />
+                      </View>
+                    </Pressable>
+                  ))}
+                </View>
               ) : (
                 <View style={styles.list}>
                   {customerComplaints.slice(0, 4).map((item) => (
@@ -306,11 +338,11 @@ export default function CompanyDashboardScreen() {
                       title={item.title}
                       category={item.category}
                       customerName={item.customerName}
-                      vehicleModel={`${item.vehicleBrand ? `${item.vehicleBrand} ` : ''}${item.vehicleModel}`}
-                      dealerName={item.dealerName || item.dealerId || 'Unassigned'}
+                      dealerName={item.dealerName || item.dealerId}
                       date={item.createdAt}
                       status={item.status}
-                      priority={item.priority}
+                      escalationStatus={item.escalationStatus}
+                      thumbnail={VEHICLE_THUMB}
                       onPress={() => setSelected({ type: 'customer', data: item })}
                     />
                   ))}
@@ -318,7 +350,7 @@ export default function CompanyDashboardScreen() {
               )}
             </View>
 
-            {/* Section B: Dealer Complaints */}
+            {/* Section B: Independent Dealer Complaints */}
             <View style={styles.section}>
               <View style={styles.sectionHeader}>
                 <View style={styles.sectionTitleRow}>
@@ -330,7 +362,7 @@ export default function CompanyDashboardScreen() {
                 <Pressable
                   onPress={() => router.push('/(company)/dealer-complaints' as Href)}
                   hitSlop={8}>
-                  <Text style={styles.viewAll}>Manage All →</Text>
+                  <Text style={styles.viewAll}>View All →</Text>
                 </Pressable>
               </View>
 
@@ -338,7 +370,7 @@ export default function CompanyDashboardScreen() {
                 <EmptyState
                   icon={<Building2 size={26} color={EVColors.electric} />}
                   title="No dealer escalations yet"
-                  description="Escalations submitted by dealerships to the company will appear here."
+                  description="Independent dealer-to-company tickets will appear here."
                 />
               ) : (
                 <View style={styles.list}>
@@ -352,7 +384,7 @@ export default function CompanyDashboardScreen() {
                       vehicleModel={item.relatedVehicleModel || undefined}
                       date={item.createdAt}
                       status={item.status}
-                      priority={item.priority}
+                      thumbnail={DEALER_THUMB}
                       onPress={() => setSelected({ type: 'dealer', data: item })}
                     />
                   ))}
@@ -415,7 +447,7 @@ const styles = StyleSheet.create({
   statsRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 12,
+    gap: 10,
   },
   section: {
     gap: 12,
@@ -434,7 +466,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   sectionTitle: {
-    fontSize: 17,
+    fontSize: 18,
     fontWeight: '800',
     color: EVColors.navy,
   },
@@ -444,6 +476,53 @@ const styles = StyleSheet.create({
     color: EVColors.electric,
   },
   list: {
-    gap: 12,
+    gap: 10,
+  },
+  tableCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: EVRadius.lg,
+    borderWidth: 1,
+    borderColor: EVColors.border,
+    overflow: 'hidden',
+  },
+  tableHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    backgroundColor: EVColors.navy,
+    gap: 10,
+  },
+  th: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#CBD5E1',
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
+  },
+  tableRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    paddingVertical: 13,
+    borderTopWidth: 1,
+    borderTopColor: EVColors.border,
+    gap: 10,
+  },
+  tableRowAlt: {
+    backgroundColor: EVColors.surfaceMuted,
+  },
+  tdBold: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: EVColors.navy,
+  },
+  td: {
+    fontSize: 13,
+    color: EVColors.textPrimary,
+  },
+  tdMuted: {
+    fontSize: 12,
+    color: EVColors.textMuted,
   },
 });

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
+  Image,
   Modal,
   Pressable,
   ScrollView,
@@ -11,6 +12,7 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import {
+  AlertCircle,
   AlertTriangle,
   Building2,
   Car,
@@ -271,6 +273,25 @@ function ComplaintDetailModalInner({
           </View>
 
           <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
+            {/* Automotive Hero Image matching reference Complaint Details */}
+            {type === 'customer' ? (
+              <View style={styles.detailHeroWrap}>
+                <Image
+                  source={require('@/assets/images/ev/customer-ev-hero.jpg')}
+                  style={styles.detailHeroImg}
+                  resizeMode="cover"
+                />
+              </View>
+            ) : (
+              <View style={styles.detailHeroWrap}>
+                <Image
+                  source={require('@/assets/images/ev/dealer-building-hero.jpg')}
+                  style={styles.detailHeroImg}
+                  resizeMode="cover"
+                />
+              </View>
+            )}
+
             {feedback ? (
               <View
                 style={[
@@ -400,23 +421,18 @@ function ComplaintDetailModalInner({
                   </Pressable>
                 ) : (
                   <View style={styles.escalationFormPanel}>
-                    <View style={styles.escalationFormHeader}>
-                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
-                        <Forward size={16} color="#B91C1C" />
-                        <Text style={styles.escalationFormTitle}>
-                          Forward Complaint to Company Admin
-                        </Text>
-                      </View>
-                      <Pressable onPress={() => setShowEscalationForm(false)} hitSlop={8}>
-                        <X size={18} color={EVColors.textSecondary} />
-                      </Pressable>
+                    <View style={styles.escalationIconCircle}>
+                      <AlertCircle size={26} color="#FFFFFF" />
                     </View>
-                    <Text style={styles.escalationFormSub}>
-                      Keeps original Complaint ID ({data.complaintId}) and preserves all
-                      existing messages & history. Status will move to In Review.
+                    <Text style={styles.escalationHeroTitle}>
+                      Unable to resolve this issue?
+                    </Text>
+                    <Text style={styles.escalationFormSubCentered}>
+                      Provide reason to forward complaint {data.complaintId} to Company Admin.
+                      Original history and responses will be preserved.
                     </Text>
 
-                    <Text style={styles.formMiniLabel}>Reason for Escalation *</Text>
+                    <Text style={styles.formMiniLabel}>Escalation Reason *</Text>
                     <View style={styles.reasonWrap}>
                       {ESCALATION_REASONS.map((r) => {
                         const active = escalationReason === r;
@@ -767,9 +783,22 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   body: {
-    padding: 20,
-    gap: 20,
+    padding: 18,
+    gap: 18,
     paddingBottom: 32,
+  },
+  detailHeroWrap: {
+    width: '100%',
+    height: 152,
+    borderRadius: EVRadius.lg,
+    overflow: 'hidden',
+    backgroundColor: EVColors.navyDeep,
+    borderWidth: 1,
+    borderColor: EVColors.border,
+  },
+  detailHeroImg: {
+    width: '100%',
+    height: '100%',
   },
   feedbackBox: {
     padding: 12,
@@ -956,28 +985,34 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   escalationFormPanel: {
-    backgroundColor: '#FEF2F2',
-    borderWidth: 1,
-    borderColor: '#FECACA',
-    borderRadius: EVRadius.md,
-    padding: 14,
-    gap: 10,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1.5,
+    borderColor: '#E1E9F4',
+    borderRadius: EVRadius.lg,
+    padding: 18,
+    gap: 12,
   },
-  escalationFormHeader: {
-    flexDirection: 'row',
+  escalationIconCircle: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    backgroundColor: '#F59E0B',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 8,
+    justifyContent: 'center',
+    alignSelf: 'center',
   },
-  escalationFormTitle: {
-    fontSize: 14,
+  escalationHeroTitle: {
+    fontSize: 16,
     fontWeight: '800',
-    color: '#B91C1C',
+    color: EVColors.navy,
+    textAlign: 'center',
   },
-  escalationFormSub: {
+  escalationFormSubCentered: {
     fontSize: 12,
-    color: EVColors.textSecondary,
-    lineHeight: 17,
+    color: EVColors.textMuted,
+    lineHeight: 18,
+    textAlign: 'center',
+    marginBottom: 4,
   },
   formMiniLabel: {
     fontSize: 12,
@@ -990,21 +1025,21 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   reasonChip: {
-    paddingHorizontal: 10,
-    paddingVertical: 6,
+    paddingHorizontal: 11,
+    paddingVertical: 7,
     borderRadius: EVRadius.full,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: EVColors.surfaceMuted,
     borderWidth: 1,
-    borderColor: '#FCA5A5',
+    borderColor: EVColors.borderStrong,
   },
   reasonChipActive: {
-    backgroundColor: '#B91C1C',
-    borderColor: '#B91C1C',
+    backgroundColor: EVColors.electric,
+    borderColor: EVColors.electric,
   },
   reasonChipText: {
     fontSize: 12,
     fontWeight: '600',
-    color: '#7F1D1D',
+    color: EVColors.textSecondary,
   },
   reasonChipTextActive: {
     color: '#FFFFFF',
@@ -1026,8 +1061,8 @@ const styles = StyleSheet.create({
   },
   confirmEscalationBtn: {
     flex: 1,
-    backgroundColor: '#B91C1C',
-    paddingVertical: 11,
+    backgroundColor: EVColors.electric,
+    paddingVertical: 12,
     borderRadius: EVRadius.md,
     alignItems: 'center',
     justifyContent: 'center',

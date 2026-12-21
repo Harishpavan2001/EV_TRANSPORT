@@ -16,6 +16,7 @@ interface FormFieldProps extends TextInputProps {
   error?: string;
   leftIcon?: React.ReactNode;
   isPassword?: boolean;
+  darkLabel?: boolean;
 }
 
 export function FormField({
@@ -23,6 +24,7 @@ export function FormField({
   error,
   leftIcon,
   isPassword = false,
+  darkLabel = false,
   multiline,
   style,
   ...rest
@@ -32,7 +34,9 @@ export function FormField({
 
   return (
     <View style={styles.wrapper}>
-      <Text style={styles.label}>{label}</Text>
+      {label ? (
+        <Text style={[styles.label, darkLabel && { color: '#E2E8F0' }]}>{label}</Text>
+      ) : null}
       <View
         style={[
           styles.inputContainer,
@@ -81,27 +85,27 @@ const styles = StyleSheet.create({
   },
   label: {
     fontSize: 13,
-    fontWeight: '600',
-    color: EVColors.textPrimary,
+    fontWeight: '700',
+    color: EVColors.navy,
   },
   inputContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: EVColors.surfaceMuted,
-    borderWidth: 1,
-    borderColor: EVColors.border,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1.2,
+    borderColor: EVColors.borderStrong,
     borderRadius: EVRadius.md,
-    paddingHorizontal: 12,
-    minHeight: 48,
+    paddingHorizontal: 13,
+    minHeight: 50,
   },
   multilineContainer: {
     alignItems: 'flex-start',
-    paddingVertical: 10,
-    minHeight: 104,
+    paddingVertical: 11,
+    minHeight: 108,
   },
   focused: {
     borderColor: EVColors.electric,
-    backgroundColor: EVColors.surface,
+    backgroundColor: '#FFFFFF',
   },
   errorBorder: {
     borderColor: EVColors.danger,
@@ -117,7 +121,7 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
   },
   multilineInput: {
-    minHeight: 84,
+    minHeight: 86,
     paddingVertical: 0,
   },
   eyeButton: {

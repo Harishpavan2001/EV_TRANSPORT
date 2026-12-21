@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
+  Image,
   Modal,
   Pressable,
   RefreshControl,
@@ -36,6 +37,8 @@ import {
   type Vehicle,
   type VehicleBrand,
 } from '@/types/models';
+
+const VEHICLE_BANNER = require('@/assets/images/ev/customer-ev-hero.jpg');
 
 export default function CustomerVehiclesScreen() {
   const router = useRouter();
@@ -242,17 +245,18 @@ export default function CustomerVehiclesScreen() {
           <View style={styles.grid}>
             {vehicles.map((v) => (
               <View key={v.id} style={[styles.card, EVShadow.card]}>
+                <View style={styles.vehicleImgWrap}>
+                  <Image source={VEHICLE_BANNER} style={styles.vehicleImg} resizeMode="cover" />
+                  <View style={styles.vehicleImgBadge}>
+                    <Text style={styles.brandText}>{v.brand || 'EV'}</Text>
+                  </View>
+                </View>
                 <View style={styles.cardTop}>
                   <View style={styles.iconCircle}>
                     <Car size={22} color={EVColors.electric} />
                   </View>
-                  <View style={{ flex: 1, gap: 3 }}>
-                    <View style={styles.brandRow}>
-                      <View style={styles.brandBadge}>
-                        <Text style={styles.brandText}>{v.brand || 'EV'}</Text>
-                      </View>
-                      <Text style={styles.vehicleIdText}>{v.vehicleId}</Text>
-                    </View>
+                  <View style={{ flex: 1, gap: 2 }}>
+                    <Text style={styles.vehicleIdText}>{v.vehicleId}</Text>
                     <Text style={styles.modelText}>{v.model}</Text>
                   </View>
                 </View>
@@ -518,8 +522,31 @@ const styles = StyleSheet.create({
     borderRadius: EVRadius.lg,
     borderWidth: 1,
     borderColor: EVColors.border,
-    padding: 16,
-    gap: 14,
+    padding: 14,
+    gap: 12,
+  },
+  vehicleImgWrap: {
+    width: '100%',
+    height: 124,
+    borderRadius: EVRadius.md,
+    overflow: 'hidden',
+    backgroundColor: EVColors.navyDeep,
+    position: 'relative',
+  },
+  vehicleImg: {
+    width: '100%',
+    height: '100%',
+  },
+  vehicleImgBadge: {
+    position: 'absolute',
+    top: 10,
+    left: 10,
+    backgroundColor: EVColors.navy,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: EVRadius.full,
+    borderWidth: 1,
+    borderColor: 'rgba(56,182,255,0.4)',
   },
   cardTop: {
     flexDirection: 'row',

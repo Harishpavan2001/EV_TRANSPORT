@@ -7,14 +7,22 @@ import {
   View,
   useWindowDimensions,
 } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { usePathname, useRouter, type Href } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { LogOut, Zap } from 'lucide-react-native';
+import { LogOut } from 'lucide-react-native';
 
-import { DESKTOP_BREAKPOINT, EVColors, EVRadius, RoleMeta } from '@/constants/evTheme';
+import {
+  DESKTOP_BREAKPOINT,
+  EVColors,
+  EVGradients,
+  EVRadius,
+  RoleMeta,
+} from '@/constants/evTheme';
 import { useAuth } from '@/context/AuthContext';
 import type { UserRole } from '@/types/models';
 import { confirmAction } from '@/utils/confirmAction';
+import { EVLogo } from './EVLogo';
 
 export interface NavItem {
   label: string;
@@ -45,6 +53,10 @@ export function ResponsiveShell({ role, navItems, children }: ResponsiveShellPro
         ? profile?.dealerId
         : profile?.companyId || 'ADMIN';
 
+  const initials = (profile?.dealershipName || profile?.fullName || 'U')
+    .charAt(0)
+    .toUpperCase();
+
   const isActive = (matchPath: string) => {
     if (matchPath === '/') {
       return pathname === '/' || pathname === `/${role}` || pathname === `/(${role})`;
@@ -59,7 +71,7 @@ export function ResponsiveShell({ role, navItems, children }: ResponsiveShellPro
   const handleLogout = async () => {
     const confirmed = await confirmAction(
       'Sign Out',
-      'Are you sure you want to sign out of EV CARE?',
+      'Are you sure you want to sign out of EV-CARE?',
       'Sign Out'
     );
     if (!confirmed) return;
@@ -70,19 +82,14 @@ export function ResponsiveShell({ role, navItems, children }: ResponsiveShellPro
   if (isDesktop) {
     return (
       <View style={styles.desktopRoot}>
-        {/* Left Dark Navy Sidebar */}
-        <View style={styles.sidebar}>
-          <View style={styles.brandRow}>
-            <View style={styles.brandIcon}>
-              <Zap size={20} color="#FFFFFF" fill="#FFFFFF" />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.brandTitle}>EV CARE</Text>
-              <Text style={styles.brandSubtitle}>Complaint Portal</Text>
-            </View>
+        {/* Left Deep Midnight Navy Sidebar */}
+        <LinearGradient colors={[...EVGradients.loginBg]} style={styles.sidebar}>
+          <View style={styles.sidebarBrand}>
+            <EVLogo size="sm" showTagline dark />
           </View>
 
           <View style={styles.rolePill}>
+            <View style={styles.roleDot} />
             <Text style={styles.rolePillText}>{roleMeta.shortLabel.toUpperCase()}</Text>
           </View>
 
@@ -98,7 +105,7 @@ export function ResponsiveShell({ role, navItems, children }: ResponsiveShellPro
                     active && styles.navItemActive,
                     pressed && !active && styles.navItemPressed,
                   ]}>
-                  {item.icon(active ? '#FFFFFF' : EVColors.textOnDarkMuted, 19)}
+                  {item.icon(active ? '#FFFFFF' : '#B6C6E3', 19)}
                   <Text
                     style={[styles.navLabel, active && styles.navLabelActive]}
                     numberOfLines={1}>
@@ -112,9 +119,7 @@ export function ResponsiveShell({ role, navItems, children }: ResponsiveShellPro
           <View style={styles.sidebarFooter}>
             <View style={styles.userCard}>
               <View style={styles.avatar}>
-                <Text style={styles.avatarText}>
-                  {(profile?.fullName || profile?.dealershipName || 'U').charAt(0).toUpperCase()}
-                </Text>
+                <Text style={styles.avatarText}>{initials}</Text>
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={styles.userName} numberOfLines={1}>
@@ -132,11 +137,11 @@ export function ResponsiveShell({ role, navItems, children }: ResponsiveShellPro
                 styles.logoutBtn,
                 pressed && styles.logoutBtnPressed,
               ]}>
-              <LogOut size={17} color="#FCA5A5" />
+              <LogOut size={16} color="#FCA5A5" />
               <Text style={styles.logoutText}>Sign Out</Text>
             </Pressable>
           </View>
-        </View>
+        </LinearGradient>
 
         {/* Main Content */}
         <View style={styles.desktopMain}>{children}</View>
@@ -144,10 +149,35 @@ export function ResponsiveShell({ role, navItems, children }: ResponsiveShellPro
     );
   }
 
-  // Mobile layout: Main content + Bottom Tab Bar
+  // Mobile layout matching reference: Dark Navy EV-CARE top bar + Bottom Navigation
   return (
     <SafeAreaView style={styles.mobileRoot} edges={['top', 'bottom']}>
+      <LinearGradient
+        colors={[...EVGradients.header]}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 0 }}
+        style={styles.mobileHeader}>
+        <Pressable
+          onPress={handleLogout}
+          style={styles.mobileHeaderIcon}
+          accessibilityLabel="Sign Out">
+          <LogOut size={18} color="#E2E8F0" />
+        </Pressable>
+
+        <View style={styles.mobileLogoWrap}>
+          <EVLogo size="sm" dark />
+        </View>
+
+        <Pressable
+          onPress={() => router.replace(`/(${role})/profile` as Href)}
+          style={styles.mobileAvatar}
+          accessibilityLabel="Profile">
+          <Text style={styles.mobileAvatarText}>{initials}</Text>
+        </Pressable>
+      </LinearGradient>
+
       <View style={styles.mobileMain}>{children}</View>
+
       <View style={styles.bottomBar}>
         {navItems.map((item) => {
           const active = isActive(item.matchPath);
@@ -157,7 +187,7 @@ export function ResponsiveShell({ role, navItems, children }: ResponsiveShellPro
               onPress={() => router.replace(item.href)}
               style={({ pressed }) => [
                 styles.tabItem,
-                pressed && { opacity: 0.7 },
+                pressed && { opacity: 0.72 },
               ]}>
               <View style={[styles.tabIconWrap, active && styles.tabIconWrapActive]}>
                 {item.icon(active ? EVColors.electric : EVColors.textMuted, 20)}
@@ -182,57 +212,45 @@ const styles = StyleSheet.create({
     backgroundColor: EVColors.background,
   },
   sidebar: {
-    width: 264,
-    backgroundColor: EVColors.navy,
+    width: 268,
     paddingHorizontal: 16,
-    paddingTop: 24,
+    paddingTop: 22,
     paddingBottom: 20,
     justifyContent: 'space-between',
     borderRightWidth: 1,
-    borderRightColor: EVColors.navyLight,
+    borderRightColor: 'rgba(56, 182, 255, 0.14)',
   },
-  brandRow: {
-    flexDirection: 'row',
+  sidebarBrand: {
     alignItems: 'center',
-    gap: 12,
-    paddingHorizontal: 6,
+    paddingBottom: 18,
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(255,255,255,0.08)',
     marginBottom: 16,
   },
-  brandIcon: {
-    width: 38,
-    height: 38,
-    borderRadius: EVRadius.md,
-    backgroundColor: EVColors.electric,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  brandTitle: {
-    fontSize: 18,
-    fontWeight: '800',
-    color: '#FFFFFF',
-    letterSpacing: 0.6,
-  },
-  brandSubtitle: {
-    fontSize: 11,
-    color: EVColors.textOnDarkMuted,
-    marginTop: 1,
-  },
   rolePill: {
-    alignSelf: 'flex-start',
-    marginLeft: 6,
-    marginBottom: 20,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'center',
+    gap: 6,
+    marginBottom: 18,
+    paddingHorizontal: 12,
+    paddingVertical: 5,
     borderRadius: EVRadius.full,
-    backgroundColor: EVColors.navySoft,
+    backgroundColor: 'rgba(0, 149, 255, 0.18)',
     borderWidth: 1,
-    borderColor: EVColors.navyMuted,
+    borderColor: 'rgba(56, 182, 255, 0.35)',
+  },
+  roleDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: EVColors.cyanGlow,
   },
   rolePillText: {
     fontSize: 10,
     fontWeight: '700',
-    color: EVColors.electricLight,
-    letterSpacing: 0.8,
+    color: '#E0F2FE',
+    letterSpacing: 0.9,
   },
   navList: {
     flex: 1,
@@ -250,42 +268,43 @@ const styles = StyleSheet.create({
     backgroundColor: EVColors.electric,
   },
   navItemPressed: {
-    backgroundColor: EVColors.navyLight,
+    backgroundColor: 'rgba(255,255,255,0.08)',
   },
   navLabel: {
     fontSize: 14,
     fontWeight: '600',
-    color: EVColors.textOnDarkMuted,
+    color: '#C7D6EE',
   },
   navLabelActive: {
     color: '#FFFFFF',
+    fontWeight: '700',
   },
   sidebarFooter: {
     gap: 10,
     paddingTop: 16,
     borderTopWidth: 1,
-    borderTopColor: EVColors.navyLight,
+    borderTopColor: 'rgba(255,255,255,0.10)',
   },
   userCard: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    paddingHorizontal: 8,
-    paddingVertical: 6,
+    paddingHorizontal: 6,
+    paddingVertical: 4,
   },
   avatar: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: 38,
+    height: 38,
+    borderRadius: 19,
     backgroundColor: EVColors.navySoft,
-    borderWidth: 1,
+    borderWidth: 1.5,
     borderColor: EVColors.electricLight,
     alignItems: 'center',
     justifyContent: 'center',
   },
   avatarText: {
-    fontSize: 14,
-    fontWeight: '700',
+    fontSize: 15,
+    fontWeight: '800',
     color: '#FFFFFF',
   },
   userName: {
@@ -295,7 +314,7 @@ const styles = StyleSheet.create({
   },
   userId: {
     fontSize: 11,
-    color: EVColors.textOnDarkMuted,
+    color: '#9FB6D8',
   },
   logoutBtn: {
     flexDirection: 'row',
@@ -304,16 +323,16 @@ const styles = StyleSheet.create({
     gap: 8,
     paddingVertical: 10,
     borderRadius: EVRadius.md,
-    backgroundColor: 'rgba(220, 38, 38, 0.14)',
+    backgroundColor: 'rgba(220, 38, 38, 0.16)',
     borderWidth: 1,
-    borderColor: 'rgba(248, 113, 113, 0.25)',
+    borderColor: 'rgba(248, 113, 113, 0.30)',
   },
   logoutBtnPressed: {
-    backgroundColor: 'rgba(220, 38, 38, 0.24)',
+    backgroundColor: 'rgba(220, 38, 38, 0.28)',
   },
   logoutText: {
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: '700',
     color: '#FCA5A5',
   },
   desktopMain: {
@@ -322,10 +341,48 @@ const styles = StyleSheet.create({
   },
   mobileRoot: {
     flex: 1,
-    backgroundColor: EVColors.background,
+    backgroundColor: EVColors.navyDeep,
+  },
+  mobileHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(56, 182, 255, 0.2)',
+  },
+  mobileHeaderIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: 'rgba(255,255,255,0.10)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  mobileLogoWrap: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    transform: [{ scale: 0.9 }],
+  },
+  mobileAvatar: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: EVColors.electric,
+    borderWidth: 1.5,
+    borderColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  mobileAvatarText: {
+    color: '#FFFFFF',
+    fontSize: 14,
+    fontWeight: '800',
   },
   mobileMain: {
     flex: 1,
+    backgroundColor: EVColors.background,
   },
   bottomBar: {
     flexDirection: 'row',
@@ -336,7 +393,7 @@ const styles = StyleSheet.create({
     borderTopColor: EVColors.border,
     paddingTop: 8,
     paddingBottom: Platform.OS === 'android' ? 10 : 6,
-    paddingHorizontal: 6,
+    paddingHorizontal: 4,
   },
   tabItem: {
     flex: 1,
@@ -346,7 +403,7 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
   },
   tabIconWrap: {
-    paddingHorizontal: 14,
+    paddingHorizontal: 12,
     paddingVertical: 4,
     borderRadius: EVRadius.full,
   },
@@ -354,7 +411,7 @@ const styles = StyleSheet.create({
     backgroundColor: EVColors.electricSoft,
   },
   tabLabel: {
-    fontSize: 11,
+    fontSize: 10.5,
     fontWeight: '600',
     color: EVColors.textMuted,
   },

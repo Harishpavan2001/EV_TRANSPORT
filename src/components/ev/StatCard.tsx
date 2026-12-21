@@ -10,6 +10,7 @@ interface StatCardProps {
   accentColor?: string;
   iconBg?: string;
   subtitle?: string;
+  centered?: boolean;
   style?: ViewStyle;
 }
 
@@ -20,23 +21,22 @@ export function StatCard({
   accentColor = EVColors.electric,
   iconBg = EVColors.electricSoft,
   subtitle,
+  centered = false,
   style,
 }: StatCardProps) {
   return (
-    <View style={[styles.card, EVShadow.card, style]}>
-      <View style={styles.topRow}>
-        <View style={[styles.iconWrap, { backgroundColor: iconBg }]}>{icon}</View>
-        <View style={[styles.accentBar, { backgroundColor: accentColor }]} />
-      </View>
+    <View style={[styles.card, EVShadow.card, centered && styles.centeredCard, style]}>
+      <View style={[styles.iconWrap, { backgroundColor: iconBg }]}>{icon}</View>
       <Text style={styles.value}>{value}</Text>
-      <Text style={styles.label} numberOfLines={1}>
+      <Text style={[styles.label, centered && styles.centerText]} numberOfLines={2}>
         {label}
       </Text>
       {subtitle ? (
-        <Text style={styles.subtitle} numberOfLines={1}>
+        <Text style={[styles.subtitle, centered && styles.centerText]} numberOfLines={1}>
           {subtitle}
         </Text>
       ) : null}
+      <View style={[styles.bottomAccent, { backgroundColor: accentColor }]} />
     </View>
   );
 }
@@ -44,46 +44,58 @@ export function StatCard({
 const styles = StyleSheet.create({
   card: {
     flex: 1,
-    minWidth: 140,
+    minWidth: 112,
     backgroundColor: EVColors.surface,
     borderRadius: EVRadius.lg,
     borderWidth: 1,
     borderColor: EVColors.border,
-    padding: 16,
-    gap: 6,
-  },
-  topRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 4,
-  },
-  iconWrap: {
-    width: 40,
-    height: 40,
-    borderRadius: EVRadius.md,
+    paddingHorizontal: 14,
+    paddingTop: 14,
+    paddingBottom: 12,
     alignItems: 'center',
     justifyContent: 'center',
+    gap: 5,
+    overflow: 'hidden',
   },
-  accentBar: {
-    width: 24,
-    height: 4,
-    borderRadius: 2,
-    opacity: 0.75,
+  centeredCard: {
+    paddingVertical: 18,
+  },
+  iconWrap: {
+    width: 42,
+    height: 42,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 2,
   },
   value: {
-    fontSize: 28,
-    fontWeight: '700',
+    fontSize: 26,
+    fontWeight: '800',
     color: EVColors.navy,
     letterSpacing: -0.5,
   },
   label: {
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: '600',
     color: EVColors.textSecondary,
+    textAlign: 'center',
   },
   subtitle: {
-    fontSize: 11,
+    fontSize: 10,
     color: EVColors.textMuted,
+    textAlign: 'center',
+  },
+  centerText: {
+    textAlign: 'center',
+  },
+  bottomAccent: {
+    position: 'absolute',
+    bottom: 0,
+    left: 20,
+    right: 20,
+    height: 3,
+    borderTopLeftRadius: 3,
+    borderTopRightRadius: 3,
+    opacity: 0.75,
   },
 });

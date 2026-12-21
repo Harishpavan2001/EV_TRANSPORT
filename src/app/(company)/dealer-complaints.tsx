@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
+  Image,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -34,6 +35,7 @@ import { formatShortDate } from '@/utils/idGenerator';
 
 const FILTER_OPTIONS = ['All', ...COMPLAINT_STATUSES] as const;
 type FilterOption = (typeof FILTER_OPTIONS)[number];
+const DEALER_THUMB = require('@/assets/images/ev/dealer-building-hero.jpg');
 
 export default function CompanyDealerComplaintsScreen() {
   const { profile } = useAuth();
@@ -160,12 +162,16 @@ export default function CompanyDealerComplaintsScreen() {
                   EVShadow.card,
                   pressed && { borderColor: EVColors.electric },
                 ]}>
-                <View style={styles.topRow}>
-                  <Text style={styles.idText}>{item.complaintId}</Text>
-                  <StatusBadge status={item.status} />
+                <View style={styles.thumbRow}>
+                  <Image source={DEALER_THUMB} style={styles.thumbImg} resizeMode="cover" />
+                  <View style={{ flex: 1, gap: 5 }}>
+                    <View style={styles.topRow}>
+                      <Text style={styles.idText}>{item.complaintId}</Text>
+                      <StatusBadge status={item.status} />
+                    </View>
+                    <Text style={styles.subject} numberOfLines={1}>{item.title}</Text>
+                  </View>
                 </View>
-
-                <Text style={styles.subject}>{item.title}</Text>
 
                 <View style={styles.infoGrid}>
                   <View style={styles.infoPill}>
@@ -280,6 +286,17 @@ const styles = StyleSheet.create({
     borderColor: EVColors.border,
     padding: 16,
     gap: 10,
+  },
+  thumbRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  thumbImg: {
+    width: 60,
+    height: 60,
+    borderRadius: EVRadius.md,
+    backgroundColor: EVColors.navyDeep,
   },
   topRow: {
     flexDirection: 'row',
